@@ -8,33 +8,45 @@
 import Voyager
 import SwiftUI
 
-enum ExampleRoute: Route {
+enum ExampleRoute: DestinationRoute {
     case route1
     case route2
-}
-
-struct ContentView: View {
+    case detail(Int)
     
-    @State var router = TabRouter<ExampleRoute>(tabs: [.route1, .route2],
-                                                selected: .route1,
-                                                deeplinkHandler: ExampleRouteDeeplinkHandler())
-    
-    var body: some View {
-        TabVoyagerView(router: router) { route in
-            switch route {
-            case .route1: Route1View()
-            case .route2: Route2View()
-            }
-        } tabItem: { route in
-            EmptyView()
+    var destination: some View {
+        switch self {
+        case .route1: Route1View()
+        case .route2: Route2View()
+        case .detail(let number): DetailView(number: number)
         }
     }
 }
 
-struct ExampleRouteDeeplinkHandler: DeeplinkHandler {
+struct ContentView: View {
     
-    func handleDeeplink(url: URL) -> (ExampleRoute, PresentationOption)? {
-        return nil
+    @State private var router = TabRouter<ExampleRoute>(tabs: [.route1, .route2], selected: .route1)
+    
+    var body: some View {
+        TabRouteView(router: router, tabItem: { route in
+            switch route {
+            case .route1: Label("Route 1", systemImage: "1.circle")
+            case .route2: Label("Route 2", systemImage: "2.circle")
+            case .detail: EmptyView()
+            }
+        })
+        .onOpenURL { url in
+            if let deeplink = Deeplink(url: url) {
+                router.open(deeplink)
+            }
+        }
+    }
+}
+
+extension Deeplink<ExampleRoute> {
+    
+    init?(url: URL) {
+        guard url.host() == "detail", let number = Int(url.lastPathComponent) else { return nil }
+        self.init(tab: .route2, path: [.detail(number)])
     }
 }
 
