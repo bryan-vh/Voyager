@@ -11,7 +11,7 @@ final class Modal<T: Route>: Identifiable {
     
     init(route: T, option: PresentationOption, parent: Router<T>, onDismiss: (() -> Void)?) {
         self.option = option
-        self.router = Router(root: route, parent: parent)
+        self.router = Router(root: route, parent: parent, canPush: option.embedsNavigation)
         self.onDismiss = onDismiss
     }
     

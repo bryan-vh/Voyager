@@ -63,11 +63,30 @@ private struct ModalHost<T: Route, Content: View>: View {
     
     var body: some View {
         RouterHost(router: modal.router, embedsNavigation: modal.option.embedsNavigation, content: content)
-            .presentationDetents(modal.option.detents)
-            .presentationDragIndicator(modal.option.dragIndicator)
-            .interactiveDismissDisabled(modal.option.isDismissDisabled)
+            // Defaults are skipped because they would override the content's own modifiers.
+            .modify(if: !modal.option.detents.isEmpty) {
+                $0.presentationDetents(modal.option.detents)
+            }
+            .modify(if: modal.option.dragIndicator != .automatic) {
+                $0.presentationDragIndicator(modal.option.dragIndicator)
+            }
+            .modify(if: modal.option.isDismissDisabled) {
+                $0.interactiveDismissDisabled()
+            }
             .onDisappear {
                 modal.contentDidDisappear()
             }
+    }
+}
+
+private extension View {
+    
+    @ViewBuilder
+    func modify<Modified: View>(if condition: Bool, _ transform: (Self) -> Modified) -> some View {
+        if condition {
+            transform(self)
+        } else {
+            self
+        }
     }
 }

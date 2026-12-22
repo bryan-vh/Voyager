@@ -80,6 +80,15 @@ final class RouterTests: XCTestCase {
         XCTAssertNil(router.presentedRoute)
     }
     
+    func test_pushInPopover_isIgnored_soDismissClosesIt() throws {
+        router.present(.route2, option: .popover)
+        let popover = try XCTUnwrap(router.presentedRouter)
+        popover.present(.route3)
+        XCTAssertEqual(popover.path, [])
+        popover.dismiss()
+        XCTAssertNil(router.presentedRoute)
+    }
+    
     func test_dismissFlow_closesModalWithPushedRoutes() throws {
         router.present(.route2, option: .sheet)
         let sheet = try XCTUnwrap(router.presentedRouter)

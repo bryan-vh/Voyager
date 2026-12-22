@@ -36,6 +36,9 @@ public final class TabRouter<T: Route> {
     }
     
     private func syncRouters() {
+        for (tab, router) in routers where !tabs.contains(tab) {
+            router.dismissModal()
+        }
         routers = makeRouters()
         if !tabs.contains(selected), let first = tabs.first {
             selected = first

@@ -74,7 +74,9 @@ router.popToRoot()
 router.path = [.route1]
 ```
 
-Each modal has its own router. Sheets and full screen covers also get their own navigation stack.
+Each modal has its own router. Sheets and full screen covers also get their own navigation stack. Popovers don't, so pushing inside one does nothing.
+
+Set detents through `option`. SwiftUI ignores `.presentationDetents` set inside the presented view when it's in a `TabRouteView`.
 
 ### Deeplink
 ```swift

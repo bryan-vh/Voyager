@@ -31,6 +31,15 @@ final class TabRouterTests: XCTestCase {
         XCTAssertEqual(router.selected, .route3)
     }
     
+    func test_removingTab_endsItsModal() throws {
+        var count = 0
+        router.selectedRouter?.present(.route3, option: .sheet) { count += 1 }
+        let modal = try XCTUnwrap(router.selectedRouter?.modal)
+        router.tabs = [.route2]
+        modal.contentDidDisappear()
+        XCTAssertEqual(count, 1)
+    }
+    
     func test_open_onlyAffectsItsTab() {
         router.selectedRouter?.present(.route3, option: .sheet)
         

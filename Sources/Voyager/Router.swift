@@ -12,24 +12,28 @@ public final class Router<T: Route> {
     private(set) var modal: Modal<T>?
     
     @ObservationIgnored private weak var parent: Router<T>?
+    @ObservationIgnored private var canPush = true
     
     public init(root: T) {
         self.root = root
     }
     
-    init(root: T, parent: Router<T>) {
+    init(root: T, parent: Router<T>, canPush: Bool) {
         self.root = root
         self.parent = parent
+        self.canPush = canPush
     }
     
     public var presentedRoute: T? { modal?.router.root }
     
     public var presentedRouter: Router<T>? { modal?.router }
     
-    /// `onDismiss` only applies to modals, not pushed routes.
+    /// `onDismiss` only applies to modals. Pushes are ignored in modals without a navigation stack, such as popovers.
     public func present(_ route: T, option: PresentationOption = .navigation, onDismiss: (() -> Void)? = nil) {
         guard option.kind != .navigation else {
-            path.append(route)
+            if canPush {
+                path.append(route)
+            }
             return
         }
         
