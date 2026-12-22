@@ -16,12 +16,17 @@ In Xcode add the dependency to your project via *File > Add Packages > Search or
 https://github.com/bryan-vh/Voyager.git
 ```
 
+Or add it to your `Package.swift`:
+```swift
+.package(url: "https://github.com/bryan-vh/Voyager.git", from: "2.0.0")
+```
+
 Once added, import the package in your code:
 ```swift
 import Voyager
 ```
 
-Requires iOS 17 and Xcode 16.
+Voyager 2 requires iOS 17 and Xcode 16. If you need iOS 16, stay on 1.x. If you're upgrading, see [Migrating from 1.x](#migrating-from-1x).
 
 ## Usage
 
@@ -60,23 +65,49 @@ TabRouteView(router: router, tabItem: { route in
 })
 ```
 
-Each tab has its own navigation. Pass `tabBar` instead of `tabItem` to use a custom tab bar.
+Each tab has its own navigation. To use a custom tab bar, pass `tabBar` instead of `tabItem`:
+
+```swift
+TabRouteView(router: router, tabBar: { ExampleTabBar() })
+
+struct ExampleTabBar: View {
+  @Environment(TabRouter<ExampleRoute>.self) private var router
+
+  var body: some View {
+    HStack {
+      ForEach(router.tabs) { tab in
+        Button(String(describing: tab)) { router.selected = tab }
+      }
+    }
+  }
+}
+```
 
 ### Router
 ```swift
 @Environment(Router<ExampleRoute>.self) private var router
 
-router.present(.route1)
+router.present(.route1)  // Push
 router.present(.route1, option: .sheet(detents: [.medium, .large]))
+router.present(.route1, option: .fullscreenCover) {
+  // Runs once the cover is dismissed
+}
+
 router.dismiss()      // Go back one step
 router.dismissFlow()  // Close the modal you're in
 router.popToRoot()
-router.path = [.route1]
+
+router.path = [.route1]     // Replace the stack
+router.updateRoot(.route1)  // Replace the root
 ```
+
+You can access a router in any child view of a route view.
 
 Each modal has its own router. Sheets and full screen covers also get their own navigation stack. Popovers don't, so pushing inside one does nothing.
 
 Set detents through `option`. SwiftUI ignores `.presentationDetents` set inside the presented view when it's in a `TabRouteView`.
+
+On iPad, `.popover` isn't anchored to the button that opened it. Use SwiftUI's own `.popover` there for now.
 
 ### Deeplink
 ```swift
@@ -93,7 +124,7 @@ TabRouteView(router: router, tabItem: { ... })
 - `BaseVoyagerView`, `NavVoyagerView` and `TabVoyagerView` are now `BaseRouteView`, `NavRouteView` and `TabRouteView`.
 - Replace `@StateObject` with `@State`, and `@EnvironmentObject` with `@Environment(Router<ExampleRoute>.self)`.
 - Modals include a navigation stack. Remove your own, or present with `embedsNavigation: false`.
-- `dismiss(_:)` no longer takes an option. `dismiss()` goes back one step.
+- `present` still pushes by default. `dismiss(_:)` no longer takes an option. `dismiss()` goes back one step.
 - `DeeplinkHandler` is gone. Parse URLs in `onOpenURL` and pass a `Deeplink` to `router.open(_:)`.
 - `shouldUseCustomTabBar` is gone. Pass `tabItem` or `tabBar`.
 - `updateSelectedTab(_:)` is gone. Set `selected` instead.
