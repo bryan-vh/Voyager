@@ -21,91 +21,82 @@ Once added, import the package in your code:
 import Voyager
 ```
 
+Requires iOS 17 and Xcode 16.
+
 ## Usage
 
 ### Route
 ```swift
-enum ExampleRoute: Route {
+enum ExampleRoute: DestinationRoute {
   case route1
-  case route2
-  case route3(String)
-  case route4(Int)
-}
-```
+  case route2(String)
 
-To start off, create an enum that will represent your set of routes. These can be parameterized by using Swift's enum with associated values.
-
-### BaseVoyagerView
-```swift
-@StateObject var router = Router<ExampleRoute>(root: .route1)
-
-BaseVoyagerView(router: router) { route in
-  switch route {
-  case route1: Route1View()
-  case route2: Route2View()
-  // ...
+  var destination: some View {
+    switch self {
+    case .route1: Route1View()
+    case .route2(let name): Route2View(name: name)
+    }
   }
 }
 ```
 
-The simplest of all Voyager views. Use when you don't need navigation or tabs. If you do need navigation or tabs, use the corresponding Voyager view below.
+To keep views out of the enum, conform to `Route` instead and pass a content closure to the route view.
 
-### NavVoyagerView
+### NavRouteView
 ```swift
-@StateObject var router = Router<ExampleRoute>(root: .route1)
+@State private var router = Router<ExampleRoute>(root: .route1)
 
-NavVoyagerView(router: router) { route in
-  switch route {
-  case route1: Route1View()
-  case route2: Route2View()
-  // ...
-  }
-}
+NavRouteView(router: router)
 ```
 
-NavVoyagerView uses NavigationStack under the hood so you are able to use NavigationLink views as needed in child views.
+Uses NavigationStack under the hood, so `NavigationLink(value:)` works in child views. Use `BaseRouteView` if you don't need navigation.
 
-### TabVoyagerView
+### TabRouteView
 ```swift
-@StateObject var router = TabRouter<ExampleRoute>(tabs: [.route1, .route2], selected: .route1)
+@State private var router = TabRouter<ExampleRoute>(tabs: [.route1, .route2("Tab")], selected: .route1)
 
-TabVoyagerView(router: router) { route in
-  switch route {
-  case route1: Route1View()
-  case route2: Route2View()
-  // ...
-  }
-} tabItem: { route in
+TabRouteView(router: router, tabItem: { route in
   // Design a label for your tab item
-}
+})
 ```
 
-TabVoyagerView uses a TabView with an array of NavVoyagerViews under the hood, so navigation works for each tab separately.
+Each tab has its own navigation. Pass `tabBar` instead of `tabItem` to use a custom tab bar.
 
 ### Router
 ```swift
-struct Route1View: View {
+@Environment(Router<ExampleRoute>.self) private var router
 
-  @EnvironmentObject var router: Router<ExampleRoute>
-
-  // You can then use the router to push, pop, present modals, or dismiss as needed.
-}
+router.present(.route1)
+router.present(.route1, option: .sheet(detents: [.medium, .large]))
+router.dismiss()      // Go back one step
+router.dismissFlow()  // Close the modal you're in
+router.popToRoot()
+router.path = [.route1]
 ```
 
-You can access a router in any child view of the parent Voyager view.
+Each modal has its own router. Sheets and full screen covers also get their own navigation stack. Popovers don't, so pushing inside one does nothing.
 
-### DeeplinkHandler
+Set detents through `option`. SwiftUI ignores `.presentationDetents` set inside the presented view when it's in a `TabRouteView`.
+
+### Deeplink
 ```swift
-final class ExampleDeeplinkHandler: DeeplinkHandler<ExampleRoute> {
-
-  override func handleDeeplink(url: URL) -> (ExampleRoute, PresentationOption)? {
-    // Transform the deeplink into a route with a given presentation option.
+TabRouteView(router: router, tabItem: { ... })
+  .onOpenURL { url in
+    router.open(Deeplink(tab: .route1, path: [.route2(url.lastPathComponent)]))
   }
-}
 ```
 
-By injecting a route-specific **DeeplinkHandler** into a **Router**, you will be able to
-handle any deeplinks that would present some route from that router.
+`open` closes any modal in the way, selects the tab, sets the path, and can present a route on top. It works the same for notifications and widgets.
+
+## Migrating from 1.x
+
+- `BaseVoyagerView`, `NavVoyagerView` and `TabVoyagerView` are now `BaseRouteView`, `NavRouteView` and `TabRouteView`.
+- Replace `@StateObject` with `@State`, and `@EnvironmentObject` with `@Environment(Router<ExampleRoute>.self)`.
+- Modals include a navigation stack. Remove your own, or present with `embedsNavigation: false`.
+- `dismiss(_:)` no longer takes an option. `dismiss()` goes back one step.
+- `DeeplinkHandler` is gone. Parse URLs in `onOpenURL` and pass a `Deeplink` to `router.open(_:)`.
+- `shouldUseCustomTabBar` is gone. Pass `tabItem` or `tabBar`.
+- `updateSelectedTab(_:)` is gone. Set `selected` instead.
 
 ## License
 [MIT License](LICENSE)

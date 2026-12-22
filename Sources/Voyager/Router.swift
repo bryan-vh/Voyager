@@ -1,96 +1,86 @@
 import Foundation
+import Observation
 
-public class Router<T: Route>: ObservableObject {
+@MainActor
+@Observable
+public final class Router<T: Route> {
     
-    // MARK: -
+    public private(set) var root: T
     
-    @Published var root: T
-    @Published var routes: [T]
-    @Published var sheet: T?
-    @Published var fullscreenCover: T?
-    @Published var popover: T?
+    public var path: [T] = []
     
-    var onDismiss: (() -> Void)?
-    var deeplinkHandler: (any DeeplinkHandler)?
+    private(set) var modal: Modal<T>?
     
-    // MARK: - Initializer
+    @ObservationIgnored private weak var parent: Router<T>?
+    @ObservationIgnored private var canPush = true
     
-    public init(root: T, deeplinkHandler: (any DeeplinkHandler)? = nil) {
+    public init(root: T) {
         self.root = root
-        self.routes = []
-        self.deeplinkHandler = deeplinkHandler
     }
     
-    // MARK: -
+    init(root: T, parent: Router<T>, canPush: Bool) {
+        self.root = root
+        self.parent = parent
+        self.canPush = canPush
+    }
+    
+    public var presentedRoute: T? { modal?.router.root }
+    
+    public var presentedRouter: Router<T>? { modal?.router }
+    
+    /// `onDismiss` only applies to modals. Pushes are ignored in modals without a navigation stack, such as popovers.
+    public func present(_ route: T, option: PresentationOption = .navigation, onDismiss: (() -> Void)? = nil) {
+        guard option.kind != .navigation else {
+            if canPush {
+                path.append(route)
+            }
+            return
+        }
+        
+        modal?.end()
+        modal = Modal(route: route, option: option, parent: self, onDismiss: onDismiss)
+    }
     
     public func updateRoot(_ route: T) {
+        dismissModal()
+        path.removeAll()
         root = route
-        routes.removeAll()
     }
     
-    public func present(_ route: T, option: PresentationOption = .navigation, onDismiss: (() -> Void)? = nil) {
-        switch option {
-        case .fullscreenCover:
-            presentFullscreenCover(route, onDismiss: onDismiss)
-        case .popover:
-            presentPopover(route)
-        case .navigation:
-            push(route)
-        case .sheet:
-            presentSheet(route, onDismiss: onDismiss)
+    /// Closes the presented modal, else pops, else closes the modal this router lives in.
+    public func dismiss() {
+        if modal != nil {
+            dismissModal()
+        } else if !path.isEmpty {
+            path.removeLast()
+        } else {
+            dismissFlow()
         }
     }
     
-    public func dismiss(_ option: PresentationOption? = nil) {
-        switch option {
-        case .fullscreenCover:
-            fullscreenCover = nil
-        case .navigation:
-            pop()
-        case .popover:
-            popover = nil
-        case .sheet:
-            sheet = nil
-        case .none:
-            if sheet != nil {
-                sheet = nil
-            } else if fullscreenCover != nil {
-                fullscreenCover = nil
-            } else if popover != nil {
-                popover = nil
-            } else {
-                pop()
-            }
+    func dismissModal() {
+        guard let modal else { return }
+        modal.end()
+        self.modal = nil
+    }
+    
+    /// Closes the modal this router lives in.
+    public func dismissFlow() {
+        guard let parent, parent.modal?.router === self else { return }
+        parent.dismissModal()
+    }
+    
+    public func popToRoot() {
+        path.removeAll()
+    }
+    
+    public func open(_ deeplink: Deeplink<T>) {
+        dismissModal()
+        if let path = deeplink.path {
+            self.path = path
         }
-    }
-    
-    public func handleDeeplink(url: URL) {
-        if let (route, option) = deeplinkHandler?.handleDeeplink(url: url) as? (T, PresentationOption) {
-            present(route, option: option)
+        if let route = deeplink.route {
+            present(route, option: deeplink.option)
         }
-    }
-    
-    // MARK: - Private
-    
-    private func push(_ route: T) {
-        routes.append(route)
-    }
-    
-    private func pop() {
-        routes.removeLast()
-    }
-    
-    private func presentSheet(_ route: T, onDismiss: (() -> Void)? = nil) {
-        sheet = route
-        self.onDismiss = onDismiss
-    }
-    
-    private func presentFullscreenCover(_ route: T, onDismiss: (() -> Void)? = nil) {
-        fullscreenCover = route
-        self.onDismiss = onDismiss
-    }
-    
-    private func presentPopover(_ route: T) {
-        popover = route
     }
 }
