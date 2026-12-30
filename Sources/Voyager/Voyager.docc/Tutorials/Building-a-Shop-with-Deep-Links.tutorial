@@ -1,0 +1,123 @@
+@Tutorial(time: 15) {
+    @Intro(title: "Building a shop with deep links") {
+        Build a shop with two tabs, a cart and an order screen. Then open an order and its receipt from a URL, even while the cart is open.
+    }
+
+    @Section(title: "Define your routes") {
+        @ContentAndMedia {
+            Every screen is a case of one enum.
+        }
+
+        @Steps {
+            @Step {
+                In Xcode, create an iOS app named Shop with a deployment target of iOS 17 or later. Choose File > Add Package Dependencies, enter `https://github.com/bryan-vh/Voyager.git`, and add the Voyager library to the app.
+            }
+
+            @Step {
+                Add a file named `Screens.swift` with a placeholder for each screen. You'll fill them in as you go.
+
+                @Code(name: "Screens.swift", file: "Screens-01.swift")
+            }
+
+            @Step {
+                Add a file named `AppRoute.swift` with a case for each screen. A route can carry the data its screen needs.
+
+                @Code(name: "AppRoute.swift", file: "AppRoute-01.swift")
+            }
+
+            @Step {
+                Conform to ``DestinationRoute`` and return the view for each route.
+
+                @Code(name: "AppRoute.swift", file: "AppRoute-02.swift")
+            }
+        }
+    }
+
+    @Section(title: "Add tabs") {
+        @ContentAndMedia {
+            A tab router holds the selected tab and gives each tab its own navigation stack.
+        }
+
+        @Steps {
+            @Step {
+                In `ContentView.swift`, create a ``TabRouter`` with the shop and orders tabs.
+
+                @Code(name: "ContentView.swift", file: "ContentView-01.swift")
+            }
+
+            @Step {
+                Show it with a ``TabRouteView``, and return a label for each tab. Run the app to switch between them.
+
+                @Code(name: "ContentView.swift", file: "ContentView-02.swift")
+            }
+        }
+    }
+
+    @Section(title: "Navigate between screens") {
+        @ContentAndMedia {
+            Child views read their router from the environment. They don't need bindings or closures from their parent.
+        }
+
+        @Steps {
+            @Step {
+                Give the shop some products, and present the cart in a sheet. The sheet rests at half height because of its detent.
+
+                @Code(name: "Screens.swift", file: "Screens-02.swift")
+            }
+
+            @Step {
+                List some orders. Voyager uses `NavigationStack`, so a `NavigationLink` with a route pushes its screen.
+
+                @Code(name: "Screens.swift", file: "Screens-03.swift")
+            }
+
+            @Step {
+                Show an order, and present its receipt in a sheet.
+
+                @Code(name: "Screens.swift", file: "Screens-04.swift")
+            }
+
+            @Step {
+                Add a Done button to the receipt. The sheet has its own ``Router``, and its path is empty, so ``Router/dismiss()`` closes the sheet.
+
+                @Code(name: "Screens.swift", file: "Screens-05.swift")
+            }
+        }
+    }
+
+    @Section(title: "Open a deep link") {
+        @ContentAndMedia {
+            A deep link describes where to go. The router works out how to get there from the current screen.
+        }
+
+        @Steps {
+            @Step {
+                In the target's Info tab, add a URL type with `shop` as its URL scheme.
+            }
+
+            @Step {
+                In `ContentView.swift`, read the order number from links such as `shop://orders/42`, and ignore other links.
+
+                @Code(name: "ContentView.swift", file: "ContentView-03.swift")
+            }
+
+            @Step {
+                Open a ``Deeplink`` that selects the orders tab, pushes the order and presents its receipt.
+
+                @Code(name: "ContentView.swift", file: "ContentView-04.swift")
+            }
+
+            @Step {
+                Run the app and open the cart. Then run this command in Terminal to open the link in the simulator. If iOS asks, choose Open.
+
+                @Code(name: "Terminal", file: "open-link.sh")
+            }
+
+            @Step {
+                The cart closes, and the order appears in the orders tab with its receipt over it. Notifications and widgets work the same way: create a ``Deeplink`` and pass it to ``TabRouter/open(_:)``.
+
+                @Image(source: "deep-link.png", alt: "Order 42 in the orders tab, with its receipt in a sheet over it.")
+            }
+        }
+    }
+}

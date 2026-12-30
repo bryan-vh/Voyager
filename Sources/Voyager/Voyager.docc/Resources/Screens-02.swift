@@ -1,0 +1,48 @@
+import SwiftUI
+import Voyager
+
+struct ShopView: View {
+  @Environment(Router<AppRoute>.self) private var router
+
+  var body: some View {
+    List {
+      LabeledContent("Espresso beans", value: "$18")
+      LabeledContent("Pour-over kettle", value: "$64")
+      Button("View cart") {
+        router.present(.cart, option: .sheet(detents: [.medium]))
+      }
+    }
+    .navigationTitle("Shop")
+  }
+}
+
+struct CartView: View {
+  var body: some View {
+    List {
+      LabeledContent("Espresso beans", value: "$18")
+    }
+    .navigationTitle("Cart")
+  }
+}
+
+struct OrdersView: View {
+  var body: some View {
+    Text("Orders")
+  }
+}
+
+struct OrderView: View {
+  let id: Int
+
+  var body: some View {
+    Text("Order \(id)")
+  }
+}
+
+struct ReceiptView: View {
+  let id: Int
+
+  var body: some View {
+    Text("Receipt \(id)")
+  }
+}

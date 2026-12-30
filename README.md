@@ -18,7 +18,7 @@ router.open(Deeplink(tab: .orders, path: [.order(42)], presenting: .receipt(42),
 - **Type-safe routes.** Your destinations are cases of an enum.
 - **Built on SwiftUI.** It uses `NavigationStack`, `TabView` and `@Observable`, with no other dependencies.
 
-[Installation](#installation) · [Quick start](#quick-start) · [Compared with NavigationStack](#compared-with-navigationstack) · [Usage](#usage) · [Migrating from 1.x](#migrating-from-1x)
+[Documentation](https://swiftpackageindex.com/bryan-vh/Voyager/documentation) · [Installation](#installation) · [Quick start](#quick-start) · [Compared with NavigationStack](#compared-with-navigationstack) · [Usage](#usage) · [Migrating from 1.x](#migrating-from-1x)
 
 ## Installation
 
