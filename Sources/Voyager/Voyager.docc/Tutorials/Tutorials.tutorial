@@ -1,0 +1,13 @@
+@Tutorials(name: "Voyager") {
+    @Intro(title: "Meet Voyager") {
+        Build a small shop app with tabs, sheets and a deep link that works from any screen.
+    }
+
+    @Chapter(name: "Getting started") {
+        Set up routes and tabs, navigate between screens, then open one from a URL.
+
+        @Image(source: "deep-link.png", alt: "An order with its receipt in a sheet over it.")
+
+        @TutorialReference(tutorial: "doc:Building-a-Shop-with-Deep-Links")
+    }
+}
