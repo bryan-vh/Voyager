@@ -1,26 +1,41 @@
-# This workflow will build a Swift project
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-swift
-
 name: Swift
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [main]
   pull_request:
-    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-
-    runs-on: macos-latest
-
+  test:
+    name: Xcode ${{ matrix.xcode }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The newest Xcode 16, the oldest major version supported.
+          - xcode: "16.4"
+            runner: macos-15
+          - xcode: "26.6"
+            runner: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app
     steps:
-    - uses: actions/checkout@v3
-    - name: Find a simulator
-      run: |
-        id=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
-        echo "DESTINATION=platform=iOS Simulator,id=$id" >> "$GITHUB_ENV"
-    - name: Run tests
-      run: xcodebuild test -scheme Voyager -destination "$DESTINATION"
-    - name: Build example app
-      run: xcodebuild build -project Example/Example.xcodeproj -scheme Example -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO
+      - uses: actions/checkout@v5
+      - name: Find a simulator
+        run: |
+          id=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          echo "DESTINATION=platform=iOS Simulator,id=$id" >> "$GITHUB_ENV"
+      - name: Run tests
+        run: xcodebuild test -scheme Voyager -destination "$DESTINATION"
+      - name: Build example app
+        run: xcodebuild build -project Example/Example.xcodeproj -scheme Example -destination "$DESTINATION" CODE_SIGNING_ALLOWED=NO
